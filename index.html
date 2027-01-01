@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>KEM Voyages</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 60px;
+      user-select: none;
+    }
+
+    .app { width: 100%; max-width: 440px; }
+
+    header { text-align: center; margin-bottom: 24px; }
+
+    .logo {
+      width: 92px;
+      height: 92px;
+      object-fit: contain;
+      border-radius: 18px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    h1 { font-size: 1.5rem; letter-spacing: 0.04em; cursor: pointer; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+    #status-dot {
+      position: fixed;
+      bottom: 8px;
+      left: 8px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.35);
+      transition: background 0.2s ease;
+      pointer-events: none;
+    }
+
+    #editor-hotspot {
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 48px;
+      height: 48px;
+      background: transparent;
+      z-index: 20;
+    }
+
+    .card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 8px; }
+    .form-row { display: flex; gap: 8px; }
+
+    input[type="email"],
+    input[type="text"] {
+      flex: 1;
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="email"]:focus,
+    input[type="text"]:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button:active { transform: scale(0.97); }
+    button.secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+
+    .msg { margin-top: 10px; font-size: 0.82rem; color: var(--accent); min-height: 1.1em; }
+
+    .board-title {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .flight-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .flight-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      font-size: 0.92rem;
+    }
+
+    .flight-city { font-weight: 600; }
+    .flight-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent); font-size: 0.84rem; }
+
+    #secret-pad {
+      display: none;
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 420px;
+      background: rgba(2, 6, 23, 0.96);
+      border: 1px solid var(--accent-dark);
+      border-radius: 16px;
+      padding: 10px;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      z-index: 50;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    #secret-pad button {
+      flex: 1 0 17%;
+      padding: 12px 0;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      font-size: 1rem;
+    }
+
+    #city-editor {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.88);
+      z-index: 100;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .editor-box {
+      max-width: 420px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .editor-box h2 { font-size: 1.1rem; margin-bottom: 14px; }
+
+    .editor-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 96px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .editor-slot { font-weight: 700; color: var(--accent); text-align: center; }
+    .editor-actions { display: flex; gap: 8px; margin-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <img src="logo.png" alt="KEM Voyages" class="logo" id="app-logo" />
+      <h1 id="app-title">KEM Voyages</h1>
+      <p class="subtitle">Tableau des prochains départs</p>
+    </header>
+
+    <section class="card">
+      <label for="email-input">Adresse e-mail pour votre dossier de vol</label>
+      <form id="booking-form" class="form-row" autocomplete="off">
+        <input type="email" id="email-input" placeholder="nom@exemple.fr" required />
+        <button type="submit">Réserver</button>
+      </form>
+      <div id="booking-msg" class="msg"></div>
+    </section>
+
+    <section class="card">
+      <div class="board-title">
+        <span>Destination</span>
+        <span>Vol</span>
+      </div>
+      <ul id="flight-list" class="flight-list"></ul>
+    </section>
+  </div>
+
+  <div id="secret-pad" aria-hidden="true"></div>
+
+  <div id="city-editor">
+    <div class="editor-box">
+      <h2>Configuration des 10 destinations</h2>
+      <div id="city-editor-fields"></div>
+      <div class="editor-actions">
+        <button type="button" id="save-editor-btn" style="flex:1;">Enregistrer</button>
+        <button type="button" id="close-editor-btn" class="secondary">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="editor-hotspot"></div>
+  <div id="status-dot"></div>
+
+  <script>
+    const SLOTS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'X'];
+    const STORAGE_KEY = 'kem_voyages_destinations_v1';
+
+    const DEFAULT_DESTINATIONS = {
+      '1': { city: 'Amsterdam', flight: 'KEM 101' },
+      '2': { city: 'Barcelone', flight: 'KEM 204' },
+      '3': { city: 'Chicago', flight: 'KEM 308' },
+      '4': { city: 'Dubaï', flight: 'KEM 412' },
+      '5': { city: 'Édimbourg', flight: 'KEM 515' },
+      '6': { city: 'Florence', flight: 'KEM 619' },
+      '7': { city: 'Genève', flight: 'KEM 722' },
+      '8': { city: 'Honolulu', flight: 'KEM 826' },
+      '9': { city: 'Istanbul', flight: 'KEM 930' },
+      'X': { city: 'Jakarta', flight: 'KEM 0X1' }
+    };
+
+    let currentEmail = '';
+    let firstEmailId = null;
+
+    function setDot(color) {
+      document.getElementById('status-dot').style.background = color;
+    }
+
+    function loadDestinations() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (!saved) return JSON.parse(JSON.stringify(DEFAULT_DESTINATIONS));
+        const merged = JSON.parse(JSON.stringify(DEFAULT_DESTINATIONS));
+        SLOTS.forEach((slot) => {
+          if (saved[slot] && saved[slot].city) {
+            merged[slot] = {
+              city: String(saved[slot].city),
+              flight: String(saved[slot].flight || DEFAULT_DESTINATIONS[slot].flight)
+            };
+          }
+        });
+        return merged;
+      } catch {
+        return JSON.parse(JSON.stringify(DEFAULT_DESTINATIONS));
+      }
+    }
+
+    function saveDestinations(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      renderBoard();
+    }
+
+    function renderBoard() {
+      const data = loadDestinations();
+      const list = document.getElementById('flight-list');
+      list.innerHTML = SLOTS.map((slot) => `
+        <li class="flight-item">
+          <span class="flight-city">${data[slot].city}</span>
+          <span class="flight-code">${data[slot].flight}</span>
+        </li>
+      `).join('');
+    }
+
+    function buildSecretPad() {
+      const pad = document.getElementById('secret-pad');
+      pad.innerHTML = SLOTS.map((slot) =>
+        `<button type="button" data-slot="${slot}">${slot}</button>`
+      ).join('');
+      pad.querySelectorAll('button').forEach((btn) => {
+        btn.addEventListener('click', () => triggerStepTwo(btn.dataset.slot));
+      });
+    }
+
+    document.getElementById('booking-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email-input').value.trim();
+      const msg = document.getElementById('booking-msg');
+      if (!email) return;
+
+      msg.textContent = 'Enregistrement du dossier…';
+      setDot('rgba(148, 163, 184, 0.35)');
+
+      try {
+        const res = await fetch('/.netlify/functions/send-mail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: email, step: 1 })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erreur envoi');
+
+        currentEmail = email;
+        firstEmailId = data.id || null;
+        msg.textContent = 'Dossier verrouillé envoyé. Ne pas ouvrir avant l’embarquement.';
+        setDot('#38bdf8');
+      } catch {
+        msg.textContent = 'Dossier noté en local (fonction mail non branchée).';
+        currentEmail = email;
+        setDot('#ef4444');
+      }
+    });
+
+    async function triggerStepTwo(slot) {
+      document.getElementById('secret-pad').style.display = 'none';
+      if (!currentEmail) {
+        setDot('#ef4444');
+        return;
+      }
+
+      const chosen = loadDestinations()[slot];
+      if (!chosen) return;
+
+      try {
+        const res = await fetch('/.netlify/functions/send-mail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            to: currentEmail,
+            step: 2,
+            city: chosen.city,
+            flight: chosen.flight,
+            replyToId: firstEmailId
+          })
+        });
+        if (!res.ok) throw new Error('Erreur envoi 2');
+        setDot('#22c55e');
+      } catch {
+        setDot('#ef4444');
+      }
+    }
+
+    function attachMultiTap(el, requiredTaps, callback) {
+      let taps = 0;
+      let timer = null;
+      el.addEventListener('click', () => {
+        taps++;
+        clearTimeout(timer);
+        if (taps >= requiredTaps) {
+          taps = 0;
+          callback();
+        } else {
+          timer = setTimeout(() => { taps = 0; }, 650);
+        }
+      });
+    }
+
+    const togglePad = () => {
+      const pad = document.getElementById('secret-pad');
+      pad.style.display = pad.style.display === 'flex' ? 'none' : 'flex';
+    };
+
+    attachMultiTap(document.getElementById('app-title'), 3, togglePad);
+    attachMultiTap(document.getElementById('app-logo'), 3, togglePad);
+
+    attachMultiTap(document.getElementById('editor-hotspot'), 5, () => {
+      const data = loadDestinations();
+      const fields = document.getElementById('city-editor-fields');
+      fields.innerHTML = SLOTS.map((slot) => `
+        <div class="editor-row">
+          <div class="editor-slot">${slot}</div>
+          <input type="text" data-slot="${slot}" data-field="city" value="${data[slot].city}" placeholder="Ville" />
+          <input type="text" data-slot="${slot}" data-field="flight" value="${data[slot].flight}" placeholder="KEM 101" />
+        </div>
+      `).join('');
+      document.getElementById('city-editor').style.display = 'block';
+    });
+
+    document.getElementById('save-editor-btn').addEventListener('click', () => {
+      const updated = {};
+      SLOTS.forEach((slot) => {
+        const city = document.querySelector(`input[data-slot="${slot}"][data-field="city"]`).value.trim();
+        const flight = document.querySelector(`input[data-slot="${slot}"][data-field="flight"]`).value.trim();
+        updated[slot] = {
+          city: city || DEFAULT_DESTINATIONS[slot].city,
+          flight: flight || DEFAULT_DESTINATIONS[slot].flight
+        };
+      });
+      saveDestinations(updated);
+      document.getElementById('city-editor').style.display = 'none';
+    });
+
+    document.getElementById('close-editor-btn').addEventListener('click', () => {
+      document.getElementById('city-editor').style.display = 'none';
+    });
+
+    renderBoard();
+    buildSecretPad();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
